@@ -20,7 +20,7 @@ jobs:
           android {
             namespace 'th.leo.quest'
             compileSdk 34
-            defaultConfig { applicationId 'th.leo.quest'; minSdk 26; targetSdk 33; versionCode 4; versionName '0.4' }
+            defaultConfig { applicationId 'th.leo.quest'; minSdk 26; targetSdk 33; versionCode 5; versionName '0.5' }
           }
           END_OF_FILE
           cat > src/main/AndroidManifest.xml <<'END_OF_FILE'
@@ -54,12 +54,19 @@ jobs:
           import android.widget.*;
           
           public class MainActivity extends Activity {
-            static final String HOME = "file:///android_asset/index.html";
+            static final String HOME = "https://oldschool.runescape.wiki/w/Quests/List";
+            static boolean thai = false;
+            static final String TRANSLATE = "(function(){document.cookie='googtrans=/en/th;path=/';if(window.gtDone)return;window.gtDone=1;var d=document.createElement('div');d.id='gt';document.body.prepend(d);window.gtInit=function(){new google.translate.TranslateElement({pageLanguage:'en',includedLanguages:'th'},'gt')};var s=document.createElement('script');s.src='https://translate.google.com/translate_a/element.js?cb=gtInit';document.body.appendChild(s)})()";
+            static final String ENGLISH = "document.cookie='googtrans=;path=/;max-age=0';document.cookie='googtrans=;path=/;domain=.runescape.wiki;max-age=0';location.reload()";
             static WebView web(Context c) {
               WebView w = new WebView(c);
               w.getSettings().setJavaScriptEnabled(true);
               w.getSettings().setDomStorageEnabled(true);
-              w.setWebViewClient(new WebViewClient());
+              w.setWebViewClient(new WebViewClient() {
+                @Override public void onPageFinished(WebView v, String url) {
+                  if (thai) v.evaluateJavascript(TRANSLATE, null);
+                }
+              });
               w.loadUrl(HOME);
               return w;
             }
@@ -126,17 +133,16 @@ jobs:
                 WebView w = web(this);
                 LinearLayout bar = new LinearLayout(this);
                 bar.addView(button(this, "กลับ", () -> { if (w.canGoBack()) w.goBack(); else w.loadUrl(HOME); }), new LinearLayout.LayoutParams(0, -2, 1));
-                bar.addView(button(this, "วิกิ", () -> w.loadUrl("https://oldschool.runescape.wiki/w/Quests/List")), new LinearLayout.LayoutParams(0, -2, 1));
-                bar.addView(button(this, "แปล", () -> {
-                  Uri u = Uri.parse(w.getUrl());
-                  if ("oldschool.runescape.wiki".equals(u.getHost()))
-                    w.loadUrl("https://oldschool-runescape-wiki.translate.goog" + u.getEncodedPath() + "?_x_tr_sl=en&_x_tr_tl=th&_x_tr_hl=th");
+                bar.addView(button(this, "หน้าแรก", () -> w.loadUrl(HOME)), new LinearLayout.LayoutParams(0, -2, 1));
+                bar.addView(button(this, "ไทย/EN", () -> {
+                  thai = !thai;
+                  w.evaluateJavascript(thai ? TRANSLATE : ENGLISH, null);
                 }), new LinearLayout.LayoutParams(0, -2, 1));
                 bar.addView(button(this, "ย่อ", () -> show(false)), new LinearLayout.LayoutParams(0, -2, 1));
                 l.addView(bar);
                 l.addView(w, new LinearLayout.LayoutParams(-1, 0, 1));
                 panel = l;
-                pp = params(dp(300), dp(400), WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL);
+                pp = params(dp(340), dp(400), WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL);
                 pp.gravity = Gravity.TOP | Gravity.START;
                 panel.setVisibility(View.GONE);
                 wm.addView(panel, pp);
@@ -193,76 +199,6 @@ jobs:
               }
             }
           }
-          END_OF_FILE
-          cat > src/main/assets/index.html <<'END_OF_FILE'
-          <!doctype html>
-          <html lang="th">
-          <head>
-          <meta charset="utf-8">
-          <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-          <title>คู่มือเควส OSRS</title>
-          <meta name="claude:search" content="คู่มือเควส Old School RuneScape ภาษาไทยสำหรับมือถือ เลือกเควส ดูของที่ต้องใช้ และติ๊กทำทีละขั้น (OSRS quest helper).">
-          <style>
-          :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f6f1e4;--card:#fffdf6;--fg:#2b2417;--mut:#766b55;--acc:#1668b8}
-          @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#1c1912;--card:#29251b;--fg:#f0e9d8;--mut:#ada28a;--acc:#63b3ff}}
-          :root[data-theme=dark]{--bg:#1c1912;--card:#29251b;--fg:#f0e9d8;--mut:#ada28a;--acc:#63b3ff}
-          *{box-sizing:inherit}
-          body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif;padding:12px}
-          nav{display:flex;flex-wrap:wrap;gap:6px}
-          button{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--mut);border-radius:8px;padding:8px 10px;white-space:nowrap}
-          button.on{background:var(--acc);border-color:var(--acc);color:var(--bg)}
-          label{display:flex;gap:10px;background:var(--card);padding:10px;border-radius:8px;margin:6px 0;border:2px solid transparent}
-          label input{width:22px;height:22px;flex:none}
-          label.done{opacity:.5;text-decoration:line-through}
-          label.now{border-color:var(--acc)}
-          h2{font-size:1rem;margin:14px 0 4px}
-          p{color:var(--mut);margin:6px 0}
-          a{color:var(--acc)}
-          </style>
-          </head>
-          <body>
-          <input id="find" placeholder="ค้นหาเควส…" style="width:100%;font:inherit;padding:8px;margin-bottom:8px"><nav id="nav"></nav>
-          <main id="main"></main>
-          <script>
-          const Q=[
-          {n:"Cook’s Assistant",t:"ผู้ช่วยพ่อครัว",w:"Cook%27s_Assistant",r:"1 Quest Point, 300 Cooking XP",
-          i:["Pot (มีในครัวปราสาท Lumbridge)","Bucket (ห้องใต้ดินของครัว หรือร้าน General Store)"],
-          s:["จุดเริ่ม: คุยกับ Cook ในครัวชั้นล่างของปราสาท Lumbridge เลือกตอบรับว่าจะช่วย (Yes)","หยิบ Pot บนโต๊ะกลางครัว","ลง Trapdoor ใกล้ ๆ ไปห้องใต้ดิน หยิบ Bucket บนโต๊ะด้านเหนือ (หรือซื้อ Pot และ Bucket ที่ Lumbridge General Store)","ไปฟาร์มไก่ใกล้บ้าน Fred ทางตะวันออกของโรงสี เก็บ Egg จากพื้น","เก็บ Grain ที่ทุ่งข้าวสาลีข้างโรงสี Mill Lane","ขึ้นชั้นบนสุดของโรงสี ใช้ Grain กับ Hopper แล้วดึงคันโยก (Hopper controls)","ลงชั้นล่าง ใช้ Pot เปล่ากับ Flour bin จะได้ Pot of flour","ข้ามแม่น้ำไปทุ่งวัว ใช้ Bucket กับ Dairy cow จะได้ Bucket of milk","กลับไปคุยกับ Cook โดยมีนม ไข่ และแป้งอยู่ในกระเป๋า"]},
-          {n:"Sheep Shearer",t:"คนตัดขนแกะ",w:"Sheep_Shearer",r:"1 Quest Point, Crafting XP และเงิน",
-          i:["Shears (หยิบได้ที่บ้าน Fred)","ช่องกระเป๋าว่างประมาณ 20 ช่อง"],
-          s:["คุยกับ Fred the Farmer ฟาร์มทางตะวันตกเฉียงเหนือของ Lumbridge","หยิบ Shears","ตัดขนแกะให้ได้ Wool 20 ชิ้น","ไปปราสาท Lumbridge ขึ้นบันได 1 ชั้น ใช้ Spinning wheel ปั่นเป็น Ball of wool 20 ก้อน","เอา Ball of wool ไปให้ Fred (ถ้าถือไม่ครบ แบ่งส่งได้)"]},
-          {n:"Romeo & Juliet",t:"โรมิโอกับจูเลียต",w:"Romeo_%26_Juliet",r:"5 Quest Points",
-          i:["Cadava berries 1 ลูก (เก็บระหว่างเควสได้)","ช่องกระเป๋าว่าง 1–2 ช่อง"],
-          s:["คุยกับ Romeo ที่ลานกลางเมือง Varrock แล้วรับเควส","ไปบ้าน Juliet ทางตะวันตกของ Varrock ขึ้นชั้นบน คุยกับ Juliet รับ Message","เอา Message ไปให้ Romeo","คุยกับ Father Lawrence ที่โบสถ์ทางตะวันออกเฉียงเหนือของ Varrock","คุยกับ Apothecary ร้านยาทางตะวันตกเฉียงใต้ของ Varrock","เก็บ Cadava berries ที่พุ่มไม้ใกล้เหมืองทางตะวันออกเฉียงใต้ของ Varrock","เอาเบอร์รี่ให้ Apothecary รับ Cadava potion","เอายาไปให้ Juliet","กลับไปคุยกับ Romeo"]},
-          {n:"Imp Catcher",t:"นักจับอิมป์",w:"Imp_Catcher",r:"1 Quest Point, Magic XP, Amulet of accuracy",
-          i:["ลูกปัด 4 สี: แดง เหลือง ดำ ขาว (ดรอปจาก Imp)","อาวุธสำหรับตี Imp"],
-          s:["ไป Wizards’ Tower ทางใต้ของ Draynor Village ขึ้นชั้นบนสุด คุยกับ Wizard Mizgog","หา Imp แล้วตีจนได้ลูกปัดครบ 4 สี (โอกาสดรอปต่ำ)","กลับไปคุยกับ Wizard Mizgog"]}];
-          const MAP=`<svg viewBox="0 0 320 250" style="width:100%;max-width:420px;margin-top:8px;background:var(--card);border-radius:8px;fill:var(--fg);font-size:13px" role="img" aria-label="แผนผังจุดเก็บของเควส Cook’s Assistant"><path d="M170 0C150 80 190 150 165 250" fill="none" stroke="var(--acc)" stroke-width="14" opacity=".4"/><text x="8" y="18">เหนือ ↑ (แผนผังคร่าว ๆ)</text><text x="15" y="70">🌾 โรงสี + ข้าว</text><text x="32" y="88">→ แป้ง</text><text x="200" y="55">🐄 วัวนม</text><text x="217" y="73">→ นม</text><text x="70" y="125">🐔 ฟาร์มไก่</text><text x="87" y="143">→ ไข่</text><text x="40" y="200">🏰 ปราสาท Lumbridge</text><text x="55" y="220">Cook / Pot / Bucket</text></svg>`;
-          const W='https://oldschool.runescape.wiki/images/';
-          const COOK='Cook_%28Lumbridge%29_chathead.png';
-          const IMG={0:[COOK],3:['Egg.png'],5:['thumb/Millie_Miller_chathead.png/35px-Millie_Miller_chathead.png'],6:['Pot_of_flour.png'],7:['thumb/Gillie_Groats_chathead.png/30px-Gillie_Groats_chathead.png','Bucket_of_milk.png'],8:[COOK]};
-          const AT=[[110,206],[110,206],[110,206],[105,132],[55,75],[55,75],[55,75],[240,60],[110,206]];
-          function pic(i){const [x,y]=AT[i];return '<div>'+(IMG[i]||[]).map(f=>`<img src="${W+f}" style="height:48px;margin:6px" onerror="this.remove()">`).join('')+MAP.replace('</svg>',`<circle cx="${x}" cy="${y}" r="34" fill="none" stroke="#e5352b" stroke-width="5"/></svg>`)+'<small>วงแดง = จุดที่ต้องไป (แผนผังคร่าว ๆ) · รูป: OSRS Wiki</small></div>'}
-          let d={},c=0;
-          try{d=JSON.parse(localStorage.getItem('qh'))||{};c=Q[d.c]?d.c:0}catch(e){d={}}
-          function save(){d.c=c;try{localStorage.setItem('qh',JSON.stringify(d))}catch(e){}}
-          function draw(){
-          const q=Q[c],done=d[c]=d[c]||[],now=q.s.findIndex((x,i)=>!done[i]);
-          nav.innerHTML=Q.map((x,i)=>!(x.n+x.t).toLowerCase().includes(document.getElementById('find').value.trim().toLowerCase())?'':`<button data-q="${i}" class="${i==c?'on':''}">${x.n}<br><small>${x.t}</small></button>`).join('');
-          main.innerHTML=`<h2>ของที่ต้องเตรียม</h2>${q.i.map(x=>`<p>• ${x}</p>`).join('')}
-          <h2>ขั้นตอน (${q.s.filter((x,i)=>done[i]).length}/${q.s.length})</h2>
-          ${q.s.map((x,i)=>`<label class="${done[i]?'done':i==now?'now':''}"><input type="checkbox" data-s="${i}" ${done[i]?'checked':''}><span>${x}${c==0&&i==now?pic(i):''}</span></label>`).join('')}
-          <p>${now<0?'ครบทุกขั้นแล้ว! ':''}รางวัล: ${q.r}</p>
-          <p><a href="https://oldschool.runescape.wiki/w/${q.w}" target="_blank" rel="noopener">ดูแผนที่และรายละเอียดใน OSRS Wiki</a></p>
-          <button id="reset">เริ่มเควสนี้ใหม่</button>`}
-          nav.onclick=e=>{const i=e.target.dataset.q;if(i!=null){c=+i;save();draw()}};
-          main.onchange=e=>{d[c][e.target.dataset.s]=e.target.checked;save();draw()};
-          main.onclick=e=>{if(e.target.id=='reset'){d[c]=[];save();draw()}};
-          document.getElementById('find').oninput=draw;
-          draw();
-          </script>
-          </body>
-          </html>
           END_OF_FILE
           
       - run: gradle assembleDebug

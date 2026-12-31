@@ -10,7 +10,16 @@ jobs:
         with: {gradle-version: '8.7'}
       - name: Write project files
         run: |
-          mkdir -p src/main/assets src/main/java/th/leo/quest
+          mkdir -p src/main/res/drawable src/main/java/th/leo/quest
+          cat > src/main/res/drawable/icon.xml <<'END_OF_FILE'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+            <path android:fillColor="#3B2A14" android:pathData="M0,0h108v108h-108z"/>
+            <path android:fillColor="#F1DEB0" android:pathData="M30,28h48v52h-48z"/>
+            <path android:fillColor="#D6A93B" android:pathData="M24,22h60v10h-60zM24,76h60v10h-60z"/>
+            <path android:fillColor="#8A6B35" android:pathData="M38,42h32v4h-32zM38,52h32v4h-32zM38,62h20v4h-20z"/>
+            <path android:fillColor="#C0392B" android:pathData="M70,54a10,10 0,1 1,-0.1 0z"/>
+          </vector>
+          END_OF_FILE
           cat > settings.gradle <<'END_OF_FILE'
           pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
           END_OF_FILE
@@ -20,7 +29,7 @@ jobs:
           android {
             namespace 'th.leo.quest'
             compileSdk 34
-            defaultConfig { applicationId 'th.leo.quest'; minSdk 26; targetSdk 33; versionCode 5; versionName '0.5' }
+            defaultConfig { applicationId 'th.leo.quest'; minSdk 26; targetSdk 33; versionCode 6; versionName '0.6' }
           }
           END_OF_FILE
           cat > src/main/AndroidManifest.xml <<'END_OF_FILE'
@@ -28,7 +37,7 @@ jobs:
             <uses-permission android:name="android.permission.INTERNET"/>
             <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
             <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
-            <application android:label="เควส OSRS" android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+            <application android:label="เควส OSRS" android:icon="@drawable/icon" android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
               <activity android:name=".MainActivity" android:exported="true">
                 <intent-filter>
                   <action android:name="android.intent.action.MAIN"/>
@@ -56,7 +65,7 @@ jobs:
           public class MainActivity extends Activity {
             static final String HOME = "https://oldschool.runescape.wiki/w/Quests/List";
             static boolean thai = false;
-            static final String TRANSLATE = "(function(){document.cookie='googtrans=/en/th;path=/';if(window.gtDone)return;window.gtDone=1;var d=document.createElement('div');d.id='gt';document.body.prepend(d);window.gtInit=function(){new google.translate.TranslateElement({pageLanguage:'en',includedLanguages:'th'},'gt')};var s=document.createElement('script');s.src='https://translate.google.com/translate_a/element.js?cb=gtInit';document.body.appendChild(s)})()";
+            static final String TRANSLATE = "(function(){document.cookie='googtrans=/en/th;path=/';if(window.gtDone)return;window.gtDone=1;var c=document.createElement('style');c.textContent='.skiptranslate iframe{display:none!important}body{top:0!important}';document.head.appendChild(c);var d=document.createElement('div');d.id='gt';document.body.prepend(d);window.gtInit=function(){new google.translate.TranslateElement({pageLanguage:'en',includedLanguages:'th'},'gt')};var s=document.createElement('script');s.src='https://translate.google.com/translate_a/element.js?cb=gtInit';document.body.appendChild(s)})()";
             static final String ENGLISH = "document.cookie='googtrans=;path=/;max-age=0';document.cookie='googtrans=;path=/;domain=.runescape.wiki;max-age=0';location.reload()";
             static WebView web(Context c) {
               WebView w = new WebView(c);
@@ -73,6 +82,16 @@ jobs:
             static Button button(Context c, String t, Runnable r) {
               Button b = new Button(c);
               b.setText(t);
+              b.setAllCaps(false);
+              b.setTextColor(0xffffe9a8);
+              b.setMinWidth(0);
+              b.setMinimumWidth(0);
+              b.setPadding(0, 0, 0, 0);
+              GradientDrawable g = new GradientDrawable();
+              g.setColor(0xff5a4526);
+              g.setCornerRadius(28);
+              g.setStroke(4, 0xffd6a93b);
+              b.setBackground(g);
               b.setOnClickListener(v -> r.run());
               return b;
             }
@@ -81,6 +100,10 @@ jobs:
               LinearLayout l = new LinearLayout(this);
               l.setOrientation(LinearLayout.VERTICAL);
               l.setFitsSystemWindows(true);
+              l.setBackgroundColor(0xff29251b);
+              ImageView logo = new ImageView(this);
+              logo.setImageResource(R.drawable.icon);
+              l.addView(logo, new LinearLayout.LayoutParams(-1, (int) (96 * getResources().getDisplayMetrics().density)));
               l.addView(button(this, "เปิดหน้าต่างลอย", () -> {
                 if (!Settings.canDrawOverlays(this)) {
                   startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())));
@@ -115,7 +138,14 @@ jobs:
                 return t;
               }
               void show(boolean open) {
-                pp.height = (int) (getResources().getDisplayMetrics().heightPixels * 0.8);
+                DisplayMetrics m = getResources().getDisplayMetrics();
+                pp.width = Math.min(dp(340), m.widthPixels);
+                pp.height = (int) (m.heightPixels * 0.7);
+                if (open) {
+                  int x = bp.x + dp(28) > m.widthPixels / 2 ? bp.x + dp(56) - pp.width : bp.x;
+                  pp.x = Math.max(0, Math.min(x, m.widthPixels - pp.width));
+                  pp.y = Math.max(0, Math.min(bp.y, m.heightPixels - pp.height));
+                }
                 wm.updateViewLayout(panel, pp);
                 panel.setVisibility(open ? View.VISIBLE : View.GONE);
                 bubble.setVisibility(open ? View.GONE : View.VISIBLE);
@@ -129,15 +159,44 @@ jobs:
           
                 LinearLayout l = new LinearLayout(this);
                 l.setOrientation(LinearLayout.VERTICAL);
-                l.setBackgroundColor(0xff29251b);
                 WebView w = web(this);
+                GradientDrawable frame = new GradientDrawable();
+                frame.setColor(0xff29251b);
+                frame.setCornerRadius(dp(16));
+                frame.setStroke(dp(2), 0xffd6a93b);
+                l.setBackground(frame);
+                l.setClipToOutline(true);
+                l.setPadding(dp(3), dp(3), dp(3), dp(3));
+                TextView handle = new TextView(this);
+                handle.setText("✥  คู่มือเควส · ลากเพื่อย้าย");
+                handle.setTextColor(0xffffe9a8);
+                handle.setGravity(Gravity.CENTER);
+                handle.setPadding(0, dp(8), 0, dp(8));
+                handle.setOnTouchListener(new View.OnTouchListener() {
+                  float x, y;
+                  public boolean onTouch(View v, MotionEvent e) {
+                    if (e.getAction() == MotionEvent.ACTION_DOWN) { x = e.getRawX() - pp.x; y = e.getRawY() - pp.y; }
+                    else if (e.getAction() == MotionEvent.ACTION_MOVE) {
+                      pp.x = Math.max(0, (int) (e.getRawX() - x)); pp.y = Math.max(0, (int) (e.getRawY() - y));
+                      bp.x = pp.x; bp.y = pp.y;
+                      wm.updateViewLayout(panel, pp);
+                      wm.updateViewLayout(bubble, bp);
+                    }
+                    return true;
+                  }
+                });
+                l.addView(handle);
                 LinearLayout bar = new LinearLayout(this);
                 bar.addView(button(this, "กลับ", () -> { if (w.canGoBack()) w.goBack(); else w.loadUrl(HOME); }), new LinearLayout.LayoutParams(0, -2, 1));
                 bar.addView(button(this, "หน้าแรก", () -> w.loadUrl(HOME)), new LinearLayout.LayoutParams(0, -2, 1));
-                bar.addView(button(this, "ไทย/EN", () -> {
+                Button lang = button(this, thai ? "✓ ไทย" : "แปลไทย", () -> {});
+                lang.setOnClickListener(v -> {
                   thai = !thai;
+                  lang.setText(thai ? "✓ ไทย" : "แปลไทย");
+                  Toast.makeText(this, thai ? "กำลังแปลเป็นภาษาไทย…" : "กลับเป็นภาษาอังกฤษ", Toast.LENGTH_SHORT).show();
                   w.evaluateJavascript(thai ? TRANSLATE : ENGLISH, null);
-                }), new LinearLayout.LayoutParams(0, -2, 1));
+                });
+                bar.addView(lang, new LinearLayout.LayoutParams(0, -2, 1));
                 bar.addView(button(this, "ย่อ", () -> show(false)), new LinearLayout.LayoutParams(0, -2, 1));
                 l.addView(bar);
                 l.addView(w, new LinearLayout.LayoutParams(-1, 0, 1));
@@ -154,7 +213,13 @@ jobs:
                 cross.setVisibility(View.GONE);
                 wm.addView(cross, cp);
           
-                bubble = circle("📜", 0xff1668b8);
+                ImageView pic = new ImageView(this);
+                pic.setImageResource(R.drawable.icon);
+                GradientDrawable round = new GradientDrawable();
+                round.setShape(GradientDrawable.OVAL);
+                pic.setBackground(round);
+                pic.setClipToOutline(true);
+                bubble = pic;
                 bp = params(dp(56), dp(56), WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE);
                 bp.gravity = Gravity.TOP | Gravity.START;
                 bp.y = dp(120);
